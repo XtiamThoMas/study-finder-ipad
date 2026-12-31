@@ -1,0 +1,21 @@
+name: iPad app
+on: {push: {branches: [native]}}
+permissions: {contents: read}
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash native/check.sh . out
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: check, path: "out/*.*", retention-days: 3}
+  build:
+    runs-on: macos-26
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: BUILD=${{ github.run_number }} bash native/build.sh iphoneos . out && cd out && zip -qr app.zip Payload
+      - uses: actions/upload-artifact@v4
+        with: {name: app, path: out/app.zip, retention-days: 3}

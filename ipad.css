@@ -65,3 +65,6 @@ aside{animation:side .4s var(--out)}
 .row[aria-current=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--hl,#fff);transform-origin:left}
 .row.swipe{animation:none}.row.swipe::before{animation:hit .5s var(--out)}
 @media(prefers-reduced-motion:reduce){.row.swipe::before{animation:none}}
+/* installed app: the page is drawn behind the web part, so the space for it must be see-through */
+body.native,.native main{background:transparent}.native main:has(.hello){background:var(--shell2)}
+.native #unfull{display:none}.native #view{background:transparent} /* the page has its own button for this */
