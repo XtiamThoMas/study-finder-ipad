@@ -9,7 +9,7 @@ import PDFKit
     static func say(_ s: String) { print(s); fflush(stdout) }
     static func ok(_ name: String, _ pass: Bool, _ more: Any = "") { if !pass { bad += 1 }; say("\(pass ? "PASS" : "FAIL") \(name) \(more)") }
     static func wait(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1e9)) }
-    static func shot(_ name: String) async { await wait(1.2); say("SHOT \(name)"); await wait(3) }
+    static func shot(_ name: String) async { await wait(1.2); say("SHOT \(name)"); for _ in 0..<60 { await wait(0.25); if FileManager.default.fileExists(atPath: NSTemporaryDirectory() + name) { break } } }  // check.sh leaves a file once the picture is taken
 
     static func pdf(_ word: String, _ pages: Int) -> Data {
         UIGraphicsPDFRenderer(bounds: CGRect(x: 0, y: 0, width: 595, height: 842)).pdfData { c in
