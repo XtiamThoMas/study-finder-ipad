@@ -1,6 +1,6 @@
 // What app.py does on the PC, done inside the iPad: storage, topics, adding books, and the page viewer.
 import * as pdfjs from './pdfjs/pdf.min.mjs';
-import {inkLayer, isStroke, TOOLS} from './ink.mjs';
+import {inkLayer, isStroke, TOOLS, PALETTE} from './ink.mjs';
 import {clean, Index, readPdf, pageLines, findLine} from './engine.mjs';
 
 const at = p => new URL('pdfjs/' + p, import.meta.url).href, $ = id => document.getElementById(id);
@@ -263,7 +263,7 @@ function viewer(doc, book, target, find, pages) {
   root.innerHTML = `<div class="scroll" tabindex="0" role="region" aria-label="Book pages"><div class="sheets"></div></div>
    <div class="tools"><button id="side" aria-label="Show or hide the topic list"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 5v14"/></svg></button>
    <button data-z="-1" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><output></output>
-   <button data-z="1" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${TOOLS}</div>`;
+   <button data-z="1" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${TOOLS}</div>${PALETTE}`;
   const scroll = root.querySelector('.scroll'), sheets = root.querySelector('.sheets'), out = root.querySelector('output');
   const near = new Set(), jobs = new Map();
   let zoom = 1, width = 0, spot = {p: target - 1, f: 0}, dead = false, timer, pinch, lastY = 0;

@@ -105,7 +105,7 @@ import PDFKit
         ok("writing back on return", notes.canvas.drawing.strokes.count == 3)
 
         // the Safari version's backup
-        let old = "SFINK1\n" + #"{"ink":[["MRUNAL test.pdf",6,[{"t":"pen","c":"#b3261e","w":2,"p":[100,500,0.5,200,500,0.5,300,500,0.5]}]]],"topics":[]}"#
+        let old = "SFINK1\n" + ##"{"ink":[["MRUNAL test.pdf",6,[{"t":"pen","c":"#b3261e","w":2,"p":[100,500,0.5,200,500,0.5,300,500,0.5]}]]],"topics":[]}"##
         let said = await file("a", old), n = notes.canvas.drawing.strokes.count
         ok("Safari backup loads", said.hasPrefix("Writing loaded"), said)
         let box = notes.canvas.drawing.strokes.last?.renderBounds ?? .zero, want = CGPoint(x: 200 * 800 / 595.0, y: 6 * tall + 500 * 800 / 595.0)

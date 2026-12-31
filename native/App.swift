@@ -82,7 +82,7 @@ enum Ink {
                 return PKStrokePoint(location: CGPoint(x: p[i] * k, y: top + p[i + 1] * k), timeOffset: Double(i) / 300, size: CGSize(width: wide, height: wide), opacity: 1, force: 1, azimuth: 0, altitude: .pi / 2)
             }
             if points.count == 1 { points.append(points[0]) }
-            return PKStroke(ink: PKInk(marker ? .marker : .pen, color: colour), path: PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSince1970: 0)))
+            return PKStroke(ink: PKInk(marker ? .marker : s["o"] != nil ? .pencil : .pen, color: colour), path: PKStrokePath(controlPoints: points, creationDate: Date(timeIntervalSince1970: 0)))
         }
     }
 }
