@@ -297,7 +297,7 @@ export function inkLayer({root, scroll, els, sizes, pages, save}) {
   }
   const keep = () => { try { localStorage.setItem('ink', JSON.stringify(pref)); } catch { /* the choice just is not remembered */ } paint(); };
   const use = t => { if (t === 'rub' && pref.tool !== 'rub') pref.last = pref.tool; pref.tool = t; if (sel) pick(null); keep(); };
-  const tint = c => { if (pref.tool === 'lasso') { if (sel) swapSel(q => ({...q, c: typeof c === 'number' ? COLOURS.pen[c] : c})); } else { pref[pref.tool][0] = c; keep(); } };
+  const tint = c => { if (pref.tool === 'lasso') { if (sel) swapSel(q => ({...q, c: typeof c === 'number' ? COLOURS[q.t][c] : c})); } else { pref[pref.tool][0] = c; keep(); } };
   $$('[data-t]').forEach(b => b.onclick = () => use(b.dataset.t));
   $('[data-swap]').onclick = () => use(pref.tool === 'rub' ? pref.last : 'rub');
   $$('[data-c]').forEach(b => b.onclick = () => tint(+b.dataset.c));
@@ -310,9 +310,10 @@ export function inkLayer({root, scroll, els, sizes, pages, save}) {
   $('[data-s=drop]').onclick = () => swapSel(() => null);
   $('[data-u=undo]').onclick = () => step(undo, redo, 'before');
   $('[data-u=redo]').onclick = () => step(redo, undo, 'after');
+  const bar = new ResizeObserver(() => root.style.setProperty('--bar', $('.tools').offsetHeight + 'px')); bar.observe($('.tools'));  // it takes two rows when space is short
   dock(pref.open); paint();
 
   // undo steps from before a backup was loaded would remove what it brought back
   const reset = (i, list) => { pick(null); pages.set(i, list); undo = []; redo = []; if (shown.has(i)) show(i); paint(); };
-  return {show, hide, reset, busy: () => !!now, stop() { end(); clearTimeout(timer); off.abort(); live.width = 0; }};
+  return {show, hide, reset, busy: () => !!now, stop() { end(); clearTimeout(timer); bar.disconnect(); off.abort(); live.width = 0; }};
 }

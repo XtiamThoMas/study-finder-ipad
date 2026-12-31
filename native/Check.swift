@@ -71,9 +71,9 @@ import PDFKit
         ok("page in place", r.count == 4 && abs(notes.frame.minX - r[0]) < 1 && abs(notes.frame.minY - r[1]) < 1 && abs(notes.frame.width - r[2]) < 1 && abs(notes.frame.height - r[3]) < 1, notes.frame)
         ok("palette", notes.picker.isVisible && notes.canvas.isFirstResponder, "visible \(notes.picker.isVisible)")
         func over(_ x: CGFloat, _ y: CGFloat) -> Bool { app.stage.hitTest(CGPoint(x: x, y: y), with: nil)?.isDescendant(of: notes) == true }
-        ok("Pencil reaches the page", over(notes.frame.midX, notes.frame.midY)); ok("list stays touchable", !over(60, 300))
+        ok("Pencil reaches the page", over(notes.frame.midX, notes.frame.midY))
         func pencil(_ v: UIView) -> Int { v.interactions.filter { $0 is UIPencilInteraction }.count + v.subviews.reduce(0) { $0 + pencil($1) } }
-        say("INFO pencil interactions: page \(pencil(notes)), window \(pencil(app.view.window!)); double-tap setting \(UIPencilInteraction.preferredTapAction.rawValue)")
+        say("INFO pencil interactions: page \(pencil(notes)), all windows \(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).map { "\(type(of: $0)) \(pencil($0))" }); double-tap setting \(UIPencilInteraction.preferredTapAction.rawValue)")
 
         // the marked line, compared with where PDFKit itself finds the words
         let doc = PDFDocument(url: Store.find("books/\(a)")!)!, page7 = doc.page(at: 6)!, hit = doc.findString("Elasticity heading 7", withOptions: [])[0].bounds(for: page7)
@@ -132,7 +132,9 @@ import PDFKit
         let h2 = await header(); ok("same page after full page", h2.contains("p. 7"), h2)
         await shot("full")
         ok("list button on top", app.stage.hitTest(notes.convert(notes.list.center, to: app.stage), with: nil)?.isDescendant(of: notes.list) == true)
-        notes.list.sendActions(for: .touchUpInside); await wait(1.5); ok("list comes back", notes.frame.minX > 100)
+        notes.list.sendActions(for: .touchUpInside); await wait(1.5); ok("list comes back", notes.frame.minX > 100); ok("list stays touchable", !over(60, 300)); ok("list button goes with it", notes.list.isHidden)
+        let foot = await js("return document.getElementById('backup').getBoundingClientRect().bottom") as? Double ?? 9999
+        ok("palette leaves the list's buttons free", foot < app.view.bounds.height - 90, "\(foot) of \(app.view.bounds.height)")
         for (name, way) in [("portrait", UIInterfaceOrientationMask.portrait), ("landscape", .landscapeRight)] {
             app.view.window!.windowScene!.requestGeometryUpdate(.iOS(interfaceOrientations: way)) { say("INFO turn \($0)") }
             await wait(3); let v = app.view.bounds

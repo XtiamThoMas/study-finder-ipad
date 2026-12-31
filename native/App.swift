@@ -92,7 +92,7 @@ final class PageView: UIImageView { var px = 0, asked = 0 }
 
 final class NotesView: UIView, PKCanvasViewDelegate {
     let canvas = PKCanvasView(), paper = UIView(), picker = PKToolPicker()
-    let list = NotesView.button("sidebar.left", "Show topics"), back = NotesView.button("arrow.uturn.backward", "Undo"), forth = NotesView.button("arrow.uturn.forward", "Redo")
+    let list = NotesView.button("sidebar.left", "Show topics")
     private(set) var file = ""
     private var sheet: Sheet?, shown: [Int: PageView] = [:], mark: (page: Int, box: CGRect)?, place: (y: CGFloat, width: CGFloat) = (0, 0), page = -1
     private var pdf: PDFDocument?  // used only on `drawer`
@@ -118,11 +118,9 @@ final class NotesView: UIView, PKCanvasViewDelegate {
         canvas.drawingPolicy = .pencilOnly  // a finger scrolls and zooms
         canvas.contentInsetAdjustmentBehavior = .never; canvas.contentInset.bottom = 120  // the last lines can clear the palette
         canvas.alwaysBounceVertical = true
-        [paper, canvas, list, back, forth].forEach(addSubview)
+        [paper, canvas, list].forEach(addSubview)  // undo and redo are on Apple's palette
         picker.colorUserInterfaceStyle = .light; picker.stateAutosaveName = "notes"
         picker.setVisible(true, forFirstResponder: canvas); picker.addObserver(canvas)
-        back.addAction(UIAction { [weak self] _ in self?.canvas.undoManager?.undo() }, for: .touchUpInside)
-        forth.addAction(UIAction { [weak self] _ in self?.canvas.undoManager?.redo() }, for: .touchUpInside)
     }
     required init?(coder: NSCoder) { fatalError() }
 
@@ -169,7 +167,6 @@ final class NotesView: UIView, PKCanvasViewDelegate {
         let old = canvas.frame.size
         canvas.frame = bounds
         list.frame = CGRect(x: 14, y: 14, width: 50, height: 44)
-        forth.frame = CGRect(x: bounds.width - 64, y: 14, width: 50, height: 44); back.frame = CGRect(x: bounds.width - 122, y: 14, width: 50, height: 44)
         if old != bounds.size { fit(first: false) }
     }
     private func fit(first: Bool) {
@@ -232,7 +229,6 @@ final class NotesView: UIView, PKCanvasViewDelegate {
     // ---------- saving ----------
     func canvasViewDrawingDidChange(_ c: PKCanvasView) {
         guard !file.isEmpty else { return }
-        back.isEnabled = c.undoManager?.canUndo ?? false; forth.isEnabled = c.undoManager?.canRedo ?? false
         due?.cancel()
         let work = DispatchWorkItem { [weak self] in self?.save(wait: false) }
         due = work; DispatchQueue.main.asyncAfter(deadline: .now() + 0.25, execute: work)

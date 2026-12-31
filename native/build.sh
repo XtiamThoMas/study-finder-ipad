@@ -3,8 +3,8 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd); sdk=$1 www=$2 out=$3 min=17.5
 app=$out/Payload/StudyFinder.app; mkdir -p "$app/www"
-if [ "$sdk" = iphoneos ]; then target=arm64-apple-ios$min flags=(-O) src=("$here/App.swift") plat=iPhoneOS
-else target=arm64-apple-ios$min-simulator flags=(-D TEST) src=("$here/App.swift" "$here/Check.swift") plat=iPhoneSimulator; fi
+if [ "$sdk" = iphoneos ]; then target=arm64-apple-ios$min flags=(-O) src=("$here/App.swift") plat=iPhoneOS extra=
+else target=arm64-apple-ios$min-simulator flags=(-D TEST) src=("$here/App.swift" "$here/Check.swift") plat=iPhoneSimulator extra='<key>UIRequiresFullScreen</key><true/>'; fi  # lets the checks turn the iPad
 xcrun -sdk "$sdk" swiftc -swift-version 5 -parse-as-library -target $target "${flags[@]}" "${src[@]}" -o "$app/StudyFinder"
 for f in index.html app.mjs engine.mjs ink.mjs ipad.mjs ipad.css icon-180.png icon-512.png manifest.webmanifest pdfjs; do cp -R "$www/$f" "$app/www/"; done
 sips -z 152 152 "$www/icon-512.png" --out "$app/Icon76@2x~ipad.png" >/dev/null
@@ -21,7 +21,7 @@ cat > "$app/Info.plist" <<P
 <key>UIApplicationSceneManifest</key><dict><key>UIApplicationSupportsMultipleScenes</key><false/></dict>
 <key>UISupportedInterfaceOrientations</key><array><string>UIInterfaceOrientationPortrait</string><string>UIInterfaceOrientationPortraitUpsideDown</string><string>UIInterfaceOrientationLandscapeLeft</string><string>UIInterfaceOrientationLandscapeRight</string></array>
 <key>CFBundleIcons~ipad</key><dict><key>CFBundlePrimaryIcon</key><dict><key>CFBundleIconFiles</key><array><string>Icon76</string><string>Icon83.5</string></array></dict></dict>
-<key>UIFileSharingEnabled</key><true/><key>LSSupportsOpeningDocumentsInPlace</key><true/><key>ITSAppUsesNonExemptEncryption</key><false/>
+$extra<key>UIFileSharingEnabled</key><true/><key>LSSupportsOpeningDocumentsInPlace</key><true/><key>ITSAppUsesNonExemptEncryption</key><false/>
 </dict></plist>
 P
 plutil -convert binary1 "$app/Info.plist"
