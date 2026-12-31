@@ -19,7 +19,6 @@ label input,label select{font-size:16px} /* smaller text makes Safari zoom the p
 body.full{padding:env(safe-area-inset-top) 0 0}
 .full #unfull{display:none} /* the bar at the bottom has this button */
 .tools{transition:opacity .3s,translate .4s var(--out)}
-.full .quiet .tools:not(:focus-within){opacity:0;translate:0 80px;pointer-events:none}
 body.wide{grid-template-columns:1fr}
 body.wide aside{display:none}
 body.wide:not(.full) main{margin-left:14px}
@@ -47,7 +46,7 @@ aside{animation:side .4s var(--out)}
 .palette{position:absolute;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:8px 14px;max-width:calc(100% - 16px);width:max-content;border-radius:20px;color:var(--text);background:var(--shell);box-shadow:0 10px 26px #0a122880;touch-action:manipulation;animation:pal .25s var(--out)}
 @keyframes pal{from{opacity:0;scale:.92}}
 .palette.dock{left:50%;bottom:calc(var(--bar,54px) + 26px);translate:-50% 0;transition:opacity .3s}
-.full .quiet .palette.dock:not(:focus-within){opacity:0;pointer-events:none}
+:is(.full,.wide) .quiet .palette.dock:not(:focus-within){opacity:0;pointer-events:none}
 .palette>div{display:flex;align-items:center;gap:2px}
 .palette button{min-width:44px;padding:0 6px;background:transparent;color:var(--text);border-radius:11px}
 .stand{height:58px;overflow:hidden;align-items:flex-end!important}
@@ -71,6 +70,13 @@ aside{animation:side .4s var(--out)}
 .tools button:active,:is(.full,.wide) #side{background:var(--c);color:var(--ink)}
 .tools output{min-width:74px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 
+/* the bar comes and goes with the topic list. Without it, only the list button and undo stay, in the top corners */
+:is(.full,.wide) :is(.tools,.inks){display:contents}
+:is(.full,.wide) .tools :is(output,[data-z],[data-p],[data-swap]){display:none}
+:is(.full,.wide) .tools button{position:absolute;z-index:2;top:12px;color:var(--text);background:var(--shell);box-shadow:0 4px 14px #0a122860;transition:opacity .3s}
+:is(.full,.wide) #side{left:12px}:is(.full,.wide) [data-u=undo]{right:66px}:is(.full,.wide) [data-u=redo]{right:12px}
+:is(.full,.wide) .quiet .tools button:not(:focus-visible){opacity:0;pointer-events:none}
+
 /* opened in the Safari tab: ask for the Home Screen first, because Safari keeps that storage separate */
 #install{display:none}
 .browser #install{display:grid;place-items:center;position:fixed;inset:0;z-index:9;padding:32px;background:var(--shell);text-align:center}
@@ -88,3 +94,4 @@ aside{animation:side .4s var(--out)}
 /* installed app: the page is drawn behind the web part, so the space for it must be see-through */
 body.native,.native main{background:transparent}.native main:has(.hello){background:var(--shell2)}
 .native #unfull{display:none}.native #view{background:transparent} /* the page has its own button for this */
+.native:has(#pane:empty) aside{padding-bottom:100px} /* Apple's palette lies over the bottom of the screen */
