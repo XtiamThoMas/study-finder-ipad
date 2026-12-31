@@ -278,7 +278,9 @@ final class Stage: UIView {
 }
 
 final class Main: UIViewController, WKScriptMessageHandlerWithReply, WKNavigationDelegate, UIDocumentPickerDelegate {
-    let stage = Stage(); var notes: NotesView { stage.notes }, web: WKWebView { stage.web }
+    let stage = Stage()
+    var notes: NotesView { stage.notes }
+    var web: WKWebView { stage.web }
     private var exported: ((Any?, String?) -> Void)?
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
