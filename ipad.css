@@ -31,9 +31,21 @@ aside{animation:side .4s var(--out)}
 .sheets{position:relative;width:100%;padding:1.2% 1.2% 90px}
 .pv .sheet{position:relative;background:#fff;margin-bottom:1.2%;border-radius:4px;overflow:hidden}
 .pv canvas{display:block;width:100%;height:100%}
+/* handwriting */
+.pv{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.ink{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ink.hi,.live.hi{mix-blend-mode:multiply}
+.ink.hi path{fill:none;stroke-linecap:round;stroke-linejoin:round}
+.pv .live{position:absolute;inset:0;pointer-events:none}
+.inks,.cols{display:flex;align-items:center;gap:4px}.cols[hidden]{display:none}
+.tools [aria-pressed=true]{background:var(--c);color:var(--ink)}
+.tools :disabled{opacity:.35}
+.cols button{width:38px}.cols [data-c] i{width:24px;height:24px;border-radius:50%;border:2px solid #fff}
+.cols [data-c][aria-pressed=true]{background:#ffffff40}
+.cols [data-w] i{width:24px;border-radius:9px;background:currentColor}
 .hit{position:absolute;background:#ffd900;mix-blend-mode:multiply;border-radius:4px 10px 5px 9px;transform-origin:left;animation:hit .7s .25s var(--out) backwards}
 @keyframes hit{from{transform:scaleX(0)}}
-.tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--shell);box-shadow:0 10px 26px #0a122880}
+.tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;width:max-content;max-width:calc(100% - 16px);padding:5px;border-radius:16px;background:var(--shell);box-shadow:0 10px 26px #0a122880}
 .tools button{display:grid;place-items:center;width:46px;background:transparent;color:var(--text);border-radius:11px}
 .tools button:active,:is(.full,.wide) #side{background:var(--c);color:var(--ink)}
 .tools output{min-width:74px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}

@@ -1,5 +1,6 @@
 // What app.py does on the PC, done inside the iPad: storage, topics, adding books, and the page viewer.
 import * as pdfjs from './pdfjs/pdf.min.mjs';
+import {inkLayer, TOOLS} from './ink.mjs';
 import {clean, Index, readPdf, pageLines, findLine} from './engine.mjs';
 
 const at = p => new URL('pdfjs/' + p, import.meta.url).href, $ = id => document.getElementById(id);
@@ -12,7 +13,8 @@ const req = r => new Promise((ok, no) => { r.onsuccess = () => ok(r.result); r.o
 const run = async (stores, work) => {
   const tx = db.transaction(stores, 'readwrite');
   const done = new Promise((ok, no) => { tx.oncomplete = ok; tx.onabort = () => no(tx.error?.name === 'QuotaExceededError' ? Error('The iPad is out of storage space.') : tx.error || Error('Could not save.')); });
-  work(...stores.map(s => tx.objectStore(s))); await done;
+  work(...stores.map(s => tx.objectStore(s))); tx.commit?.();  // now, so closing the app this instant loses nothing
+  await done;
 };
 const ready = (async () => {
   const r = indexedDB.open('study-finder', 1);
@@ -26,6 +28,19 @@ const writeTopics = async items => { await run(['kv'], kv => kv.put(items, 'topi
 async function addBook(book, data) {
   await run(['books', 'pdfs'], (b, p) => { b.put(book); p.put(data, book.file); });
   books = [...books.filter(b => b.file !== book.file), book].sort((a, b) => a.file < b.file ? -1 : 1);
+}
+
+// handwriting: one record per page, kept apart from books and topics, so loading a pack again never touches it
+const loadInk = async file => {
+  const range = IDBKeyRange.bound(['ink', file], ['ink', file, []]), kv = db.transaction('kv').objectStore('kv');
+  const [keys, lists] = await Promise.all([req(kv.getAllKeys(range)), req(kv.getAll(range))]);
+  return new Map(keys.map((k, n) => [k[2], lists[n]]));
+};
+let asked = false;
+async function saveInk(file, i, strokes) {
+  if (!asked) { asked = true; navigator.storage?.persist?.(); }
+  try { await run(['kv'], kv => strokes.length ? kv.put(strokes, ['ink', file, i]) : kv.delete(['ink', file, i])); }
+  catch (e) { const m = $('msg'); m.textContent = 'Your writing was not saved. ' + e.message; m.className = 'bad'; m.hidden = false; }
 }
 
 // ---------- topics ----------
@@ -130,25 +145,29 @@ export async function open(file, page, find) {
     if (n !== turn) return d.loadingTask.destroy();
     doc = d; docFile = file;
   }
-  view?.stop();
+  view?.stop(); view = null;
+  const pages = await loadInk(file);
+  if (n !== turn) return;
   if (narrow()) wide(true);
-  view = viewer(doc, book, page, find);
+  view = viewer(doc, book, page, find, pages);
   $('pane').replaceChildren(view.root);
   await view.start();
 }
 
-function viewer(doc, book, target, find) {
+function viewer(doc, book, target, find, pages) {
   const root = document.createElement('div'); root.className = 'pv';
   root.innerHTML = `<div class="scroll" tabindex="0" role="region" aria-label="Book pages"><div class="sheets"></div></div>
    <div class="tools"><button id="side" aria-label="Show or hide the topic list"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v14H4zM10 5v14"/></svg></button>
    <button data-z="-1" aria-label="Zoom out"><svg class="i" viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button><output></output>
-   <button data-z="1" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
+   <button data-z="1" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>${TOOLS}</div>`;
   const scroll = root.querySelector('.scroll'), sheets = root.querySelector('.sheets'), out = root.querySelector('output');
   const near = new Set(), jobs = new Map();
   let zoom = 1, width = 0, spot = {p: target - 1, f: 0}, dead = false, timer, pinch, lastY = 0;
   const els = book.sizes.map(([w, h], i) => {
     const e = document.createElement('div'); e.className = 'sheet'; e.dataset.i = i; e.style.aspectRatio = `${w}/${h}`; sheets.append(e); return e;
   });
+
+  const ink = inkLayer({root, scroll, els, sizes: book.sizes, pages, save: (i, strokes) => saveInk(book.file, i, strokes)});
 
   async function draw(i) {
     const e = els[i], dpr = devicePixelRatio || 1, [w, h] = book.sizes[i];
@@ -173,7 +192,7 @@ function viewer(doc, book, target, find) {
   const seen = new IntersectionObserver(list => {
     for (const x of list) {
       const i = +x.target.dataset.i;
-      if (x.isIntersecting) { near.add(i); draw(i); } else { near.delete(i); jobs.get(i)?.task?.cancel(); jobs.delete(i); drop(x.target); }
+      if (x.isIntersecting) { near.add(i); draw(i); ink.show(i); } else { near.delete(i); ink.hide(i); jobs.get(i)?.task?.cancel(); jobs.delete(i); drop(x.target); }
     }
   }, {root: scroll, rootMargin: '60% 0px'});
 
@@ -207,7 +226,7 @@ function viewer(doc, book, target, find) {
   root.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomTo(zoom * (b.dataset.z > 0 ? 1.25 : .8)));
   root.querySelector('#side').onclick = () => page.contains('full') || page.contains('wide') ? wide(false) : page.add('full');
   // Safari's own pinch events: stretch the picture while fingers move, then draw it sharp
-  scroll.addEventListener('gesturestart', e => { e.preventDefault(); const r = scroll.getBoundingClientRect(); pinch = {x: e.clientX - r.left, y: e.clientY - r.top}; sheets.style.transformOrigin = `${scroll.scrollLeft + pinch.x}px ${scroll.scrollTop + pinch.y}px`; });
+  scroll.addEventListener('gesturestart', e => { e.preventDefault(); if (ink.busy()) return; const r = scroll.getBoundingClientRect(); pinch = {x: e.clientX - r.left, y: e.clientY - r.top}; sheets.style.transformOrigin = `${scroll.scrollLeft + pinch.x}px ${scroll.scrollTop + pinch.y}px`; });
   scroll.addEventListener('gesturechange', e => { e.preventDefault(); if (pinch) { pinch.k = Math.min(4 / zoom, Math.max(1 / zoom, e.scale)); sheets.style.transform = `scale(${pinch.k})`; } });
   scroll.addEventListener('gestureend', e => { e.preventDefault(); sheets.style.transform = ''; if (pinch?.k) zoomTo(zoom * pinch.k, pinch.x, pinch.y); pinch = null; });
 
@@ -228,7 +247,7 @@ function viewer(doc, book, target, find) {
       if (dead) return;
       els.forEach(x => seen.observe(x)); size.observe(scroll);
     },
-    stop() { dead = true; clearTimeout(timer); seen.disconnect(); size.disconnect(); jobs.forEach(j => j.task?.cancel()); els.forEach(drop); },
+    stop() { ink.stop(); dead = true; clearTimeout(timer); seen.disconnect(); size.disconnect(); jobs.forEach(j => j.task?.cancel()); els.forEach(drop); },
   };
 }
 
