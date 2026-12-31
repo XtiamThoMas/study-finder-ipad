@@ -82,6 +82,9 @@ function edit(t){
  F.group.value=t.group||finding?.group||'';
  F.book.value=t.book&&book(t.book)?t.book:'';F.page.value=t.page?shown(t.book,t.page):'';F.end.value=t.end?shown(t.book,t.end):F.page.value;
  $('del').hidden=!$('form').dataset.id;$('form').hidden=false;F.name.focus()}
+const full=on=>{document.body.classList.toggle('full',on);$(on?'unfull':'full').focus({preventScroll:true})};
+$('full').onclick=()=>full(true);$('unfull').onclick=()=>full(false);
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('full'))full(false)});
 $('edit').onclick=()=>edit(cur);
 $('cancel').onclick=()=>$('form').hidden=true;
 $('form').onsubmit=guard(async e=>{e.preventDefault();

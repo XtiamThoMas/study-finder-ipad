@@ -104,7 +104,8 @@ export async function api(path, body) {
 // ---------- page viewer: Safari cannot open a PDF at a page or mark a line, so pages are drawn here ----------
 let doc = null, docFile = '', turn = 0, view = null;
 const narrow = () => innerWidth < 900;
-const wide = on => { document.body.classList.toggle('wide', on); $('side')?.setAttribute('aria-pressed', on); };
+const page = document.body.classList;
+const wide = on => { page.toggle('wide', on); page.remove('full'); };
 
 export function close() { turn++; view?.stop(); view = null; wide(false); }
 
@@ -134,7 +135,7 @@ function viewer(doc, book, target, find) {
    <button data-z="1" aria-label="Zoom in"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button></div>`;
   const scroll = root.querySelector('.scroll'), sheets = root.querySelector('.sheets'), out = root.querySelector('output');
   const near = new Set(), jobs = new Map();
-  let zoom = 1, width = 0, spot = {p: target - 1, f: 0}, dead = false, timer, pinch;
+  let zoom = 1, width = 0, spot = {p: target - 1, f: 0}, dead = false, timer, pinch, lastY = 0;
   const els = book.sizes.map(([w, h], i) => {
     const e = document.createElement('div'); e.className = 'sheet'; e.dataset.i = i; e.style.aspectRatio = `${w}/${h}`; sheets.append(e); return e;
   });
@@ -176,19 +177,25 @@ function viewer(doc, book, target, find) {
     spot = {p: lo, f: (y - els[lo].offsetTop) / els[lo].offsetHeight};
     out.textContent = 'p. ' + (lo + 1 + book.shift);
   };
-  const back = () => { scroll.scrollTop = els[spot.p].offsetTop + spot.f * els[spot.p].offsetHeight - scroll.clientHeight / 3; };
+  const back = () => { scroll.scrollTop = lastY = els[spot.p].offsetTop + spot.f * els[spot.p].offsetHeight - scroll.clientHeight / 3; };
   const redraw = () => { clearTimeout(timer); timer = setTimeout(() => near.forEach(draw), 180); };
   function zoomTo(z, cx = scroll.clientWidth / 2, cy = scroll.clientHeight / 2) {
     // keep the same spot of the same page under the fingers
     const e = els[pageAt(scroll.scrollTop + cy)], fx = (scroll.scrollLeft + cx - e.offsetLeft) / e.offsetWidth, fy = (scroll.scrollTop + cy - e.offsetTop) / e.offsetHeight;
     zoom = Math.min(4, Math.max(1, z)); sheets.style.width = zoom * 100 + '%';
-    scroll.scrollLeft = e.offsetLeft + fx * e.offsetWidth - cx; scroll.scrollTop = e.offsetTop + fy * e.offsetHeight - cy; redraw();
+    scroll.scrollLeft = e.offsetLeft + fx * e.offsetWidth - cx; scroll.scrollTop = e.offsetTop + fy * e.offsetHeight - cy; lastY = scroll.scrollTop; redraw();
   }
-  scroll.addEventListener('scroll', () => { if (scroll.clientWidth === width) where(); }, {passive: true});
-  const size = new ResizeObserver(() => { if (scroll.clientWidth !== width) { width = scroll.clientWidth; back(); redraw(); } });
+  scroll.addEventListener('scroll', () => {
+    if (scroll.clientWidth === width) where();
+    // reading on hides the controls in full page; scrolling back a little brings them back
+    const move = scroll.scrollTop - lastY;
+    if (Math.abs(move) > 12) { root.classList.toggle('quiet', move > 0); lastY = scroll.scrollTop; }
+  }, {passive: true});
+  scroll.addEventListener('click', () => root.classList.toggle('quiet'));  // a tap on the page does the same
+  const size = new ResizeObserver(() => { if (scroll.clientWidth !== width) { width = scroll.clientWidth; root.classList.remove('quiet'); back(); redraw(); } });
 
   root.querySelectorAll('[data-z]').forEach(b => b.onclick = () => zoomTo(zoom * (b.dataset.z > 0 ? 1.25 : .8)));
-  root.querySelector('#side').onclick = () => wide(!document.body.classList.contains('wide'));
+  root.querySelector('#side').onclick = () => page.contains('full') || page.contains('wide') ? wide(false) : page.add('full');
   // Safari's own pinch events: stretch the picture while fingers move, then draw it sharp
   scroll.addEventListener('gesturestart', e => { e.preventDefault(); const r = scroll.getBoundingClientRect(); pinch = {x: e.clientX - r.left, y: e.clientY - r.top}; sheets.style.transformOrigin = `${scroll.scrollLeft + pinch.x}px ${scroll.scrollTop + pinch.y}px`; });
   scroll.addEventListener('gesturechange', e => { e.preventDefault(); if (pinch) { pinch.k = Math.min(4 / zoom, Math.max(1 / zoom, e.scale)); sheets.style.transform = `scale(${pinch.k})`; } });
@@ -206,7 +213,7 @@ function viewer(doc, book, target, find) {
         m.className = 'hit'; m.style.cssText = `left:${pc(line.x0 - 3, vp.width)};top:${pc(line.y0, vp.height)};width:${pc(line.x1 - line.x0 + 6, vp.width)};height:${pc(line.y1 - line.y0, vp.height)}`;
         e.append(m); top = Math.max(0, line.y0 - 60) / vp.height * e.offsetHeight;
       }
-      scroll.scrollTop = e.offsetTop + top; where();
+      scroll.scrollTop = lastY = e.offsetTop + top; where();
       await draw(target - 1);
       if (dead) return;
       els.forEach(x => seen.observe(x)); size.observe(scroll);

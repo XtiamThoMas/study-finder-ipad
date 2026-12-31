@@ -16,9 +16,13 @@ label input,label select{font-size:16px} /* smaller text makes Safari zoom the p
 @media(max-width:900px){#form{grid-template-columns:repeat(2,minmax(0,1fr))}.pens{height:38vh}}
 
 /* reading view: list hidden, page fills the screen */
+body.full{padding:env(safe-area-inset-top) 0 0}
+.full #unfull{display:none} /* the bar at the bottom has this button */
+.tools{transition:opacity .3s,translate .4s var(--out)}
+.full .quiet .tools:not(:focus-within){opacity:0;translate:0 80px;pointer-events:none}
 body.wide{grid-template-columns:1fr}
 body.wide aside{display:none}
-body.wide main{margin-left:14px}
+body.wide:not(.full) main{margin-left:14px}
 aside{animation:side .4s var(--out)}
 @keyframes side{from{opacity:0;transform:translateX(calc(var(--rise)*-2))}}
 
@@ -31,7 +35,7 @@ aside{animation:side .4s var(--out)}
 @keyframes hit{from{transform:scaleX(0)}}
 .tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:5px;border-radius:16px;background:var(--shell);box-shadow:0 10px 26px #0a122880}
 .tools button{display:grid;place-items:center;width:46px;background:transparent;color:var(--text);border-radius:11px}
-.tools button:active,.tools [aria-pressed=true]{background:var(--c);color:var(--ink)}
+.tools button:active,:is(.full,.wide) #side{background:var(--c);color:var(--ink)}
 .tools output{min-width:74px;text-align:center;font-weight:600;font-variant-numeric:tabular-nums}
 
 /* opened in the Safari tab: ask for the Home Screen first, because Safari keeps that storage separate */

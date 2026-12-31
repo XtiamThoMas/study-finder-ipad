@@ -78,6 +78,10 @@ main{display:flex;flex-direction:column;min-width:0;min-height:0;margin:14px 14p
 label{font-size:13px;font-weight:600}label input,label select{font-size:15px;font-weight:400;margin-top:3px}
 .acts{display:flex;gap:8px}#form .acts button:not(.main){background:#fff}
 
+#full,#unfull{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#unfull{display:none;position:fixed;left:20px;bottom:20px;z-index:4;background:var(--yellow);box-shadow:0 10px 26px #0a122880;animation:rise .4s var(--out)}
+/* full page: only the notes stay on screen */
+body.full{grid-template-columns:1fr}.full aside,.full .bar,.full #form{display:none}.full main{margin:0;border-radius:0}.full #unfull{display:flex}
 #view{flex:1;min-height:0;position:relative}#pane{height:100%;display:flex}iframe{border:0;width:100%;height:100%}
 /* while a page opens: a blank page whose key line is being marked */
 #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--shell2);opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
@@ -132,7 +136,7 @@ dialog .acts button:not(.main){background:#dfe5f6}
  <div class="foot"><button id="add"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="addT">Add a book or study pack</span></button><input id="file" type="file" multiple hidden></div>
 </aside>
 <main>
- <div class="bar" id="bar" hidden><div><b id="title"></b><span id="where"></span></div><button id="edit"></button></div>
+ <div class="bar" id="bar" hidden><div><b id="title"></b><span id="where"></span></div><button id="full"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>Full page</button><button id="edit"></button></div>
  <form id="form" hidden>
   <label>Topic name<input name="name" required maxlength="200"></label>
   <label>Folder<input name="folder" list="folders" maxlength="100"><datalist id="folders"></datalist></label>
@@ -144,6 +148,7 @@ dialog .acts button:not(.main){background:#dfe5f6}
  </form>
  <div id="view"><div id="pane"><div class="hello" id="hello"><div><h1>Open a folder, then <mark>click a topic</mark></h1><p>To add a topic, type it in the search box, open the right result, then press Save topic.</p></div><div class="pens" id="pens" aria-hidden="true"></div></div></div><div id="load" aria-hidden="true"><div><i></i></div></div></div>
 </main>
+<button id="unfull"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14"/></svg>Show topics</button>
 <dialog id="ask" aria-labelledby="askT"><form method="dialog"><p id="askT"></p><input id="askV" maxlength="100" aria-labelledby="askT"><div class="acts"><button class="main" id="askOk" value="ok"></button><button value="">Cancel</button></div></form></dialog>
 <div id="msg" role="status" hidden></div>
 <script type="module" src="app.mjs"></script></body></html>
