@@ -28,7 +28,7 @@ aside{animation:side .4s var(--out)}
 
 .pv{position:relative;width:100%;height:100%}
 .scroll{height:100%;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-x pan-y;outline:0}
-.sheets{position:relative;width:100%;padding:1.2% 1.2% 90px}
+.sheets{position:relative;width:100%;padding:1.2% 1.2% 230px}
 .pv .sheet{position:relative;background:#fff;margin-bottom:1.2%;border-radius:4px;overflow:hidden}
 .pv canvas{display:block;width:100%;height:100%}
 .foot{display:grid;gap:8px}
@@ -38,12 +38,32 @@ aside{animation:side .4s var(--out)}
 .ink.hi,.live.hi{mix-blend-mode:multiply}
 .ink.hi path{fill:none;stroke-linecap:round;stroke-linejoin:round}
 .pv .live{position:absolute;inset:0;pointer-events:none}
-.inks,.cols{display:flex;align-items:center;gap:4px}.cols[hidden]{display:none}
-.tools [aria-pressed=true]{background:var(--c);color:var(--ink)}
+.inks{display:flex;align-items:center;gap:4px}
+.tools [aria-expanded=true]{background:var(--c);color:var(--ink)}
 .tools :disabled{opacity:.35}
-.cols button{width:38px}.cols [data-c] i{width:24px;height:24px;border-radius:50%;border:2px solid #fff}
-.cols [data-c][aria-pressed=true]{background:#ffffff40}
-.cols [data-w] i{width:24px;border-radius:9px;background:currentColor}
+.tip{fill:var(--tip,#5b6da6)}
+[data-swap]{overflow:hidden}[data-swap] svg{height:36px;margin-bottom:-14px}
+/* the palette: tools stand in a row and the one in use steps forward, as in Notes */
+.palette{position:absolute;z-index:3;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 14px;padding:8px 14px;max-width:calc(100% - 16px);width:max-content;border-radius:20px;color:var(--text);background:var(--shell);box-shadow:0 10px 26px #0a122880;touch-action:manipulation;animation:pal .25s var(--out)}
+@keyframes pal{from{opacity:0;scale:.92}}
+.palette.dock{left:50%;bottom:calc(var(--bar,54px) + 26px);translate:-50% 0;transition:opacity .3s}
+.full .quiet .palette.dock:not(:focus-within){opacity:0;pointer-events:none}
+.palette>div{display:flex;align-items:center;gap:2px}
+.palette button{min-width:44px;padding:0 6px;background:transparent;color:var(--text);border-radius:11px}
+.stand{height:58px;overflow:hidden;align-items:flex-end!important}
+.stand button{height:58px;padding:0;translate:0 14px;transition:translate .25s var(--out)}
+.stand svg{display:block;height:56px;margin:auto}
+.stand [aria-pressed=true]{translate:0 2px}.stand [aria-pressed=false]{opacity:.8}
+.cols button,.wide button{display:grid;place-items:center}
+.cols i{width:26px;height:26px;border-radius:50%;border:2px solid #fff}
+.cols [aria-pressed=true] i,.own.on{outline:3px solid var(--yellow);outline-offset:2px}
+.own{display:block;position:relative;width:26px;height:26px;margin:9px;border-radius:50%;border:2px solid #fff;background:conic-gradient(#d92b3a,#ffe04a,#14804a,#7cc8ff,#1f5fe0,#b04ad9,#d92b3a)}
+.own input{position:absolute;inset:-9px;width:44px;height:44px;margin:0;opacity:0;cursor:pointer}
+.wide i{width:26px;border-radius:12px;background:currentColor}
+.palette :is(.wide,.how) [aria-pressed=true]{background:var(--c);color:var(--ink)}
+.chosen{position:absolute;border:2px dashed #1f5fe0;border-radius:6px;background:#1f5fe014;pointer-events:none}
+.ruler{position:absolute;z-index:2;left:0;top:0;width:150%;height:68px;display:grid;place-items:center;touch-action:none;border-radius:4px;background:repeating-linear-gradient(90deg,#14213a99 0 1px,#0000 1px 12px) 0 0/100% 9px no-repeat,repeating-linear-gradient(90deg,#14213a99 0 1px,#0000 1px 12px) 0 100%/100% 9px no-repeat,#dfe5f6d9;box-shadow:0 4px 14px #0a122850}
+.ruler output{font-weight:700;color:var(--ink);background:#ffffffc0;border-radius:99px;padding:4px 12px;pointer-events:none}
 .hit{position:absolute;background:#ffd900;mix-blend-mode:multiply;border-radius:4px 10px 5px 9px;transform-origin:left;animation:hit .7s .25s var(--out) backwards}
 @keyframes hit{from{transform:scaleX(0)}}
 .tools{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px;width:max-content;max-width:calc(100% - 16px);padding:5px;border-radius:16px;background:var(--shell);box-shadow:0 10px 26px #0a122880}
@@ -65,3 +85,6 @@ aside{animation:side .4s var(--out)}
 .row[aria-current=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--hl,#fff);transform-origin:left}
 .row.swipe{animation:none}.row.swipe::before{animation:hit .5s var(--out)}
 @media(prefers-reduced-motion:reduce){.row.swipe::before{animation:none}}
+/* installed app: the page is drawn behind the web part, so the space for it must be see-through */
+body.native,.native main{background:transparent}.native main:has(.hello){background:var(--shell2)}
+.native #unfull{display:none}.native #view{background:transparent} /* the page has its own button for this */
