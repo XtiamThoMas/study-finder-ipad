@@ -2,7 +2,8 @@
 const STOP = new Set('a an the of and or in on for to its is are vs with by from'.split(' '));
 const CONTENTS = /\.{5,}/;  // dotted lines are the contents list, not the topic itself
 
-export const clean = s => s.normalize('NFKC').replace(/\p{Co}/gu, ' ').replace(/\s+/g, ' ').trim();
+// some PDFs mark a space between words with two invisible characters, and use single ones for nothing
+export const clean = s => s.replace(/\u200b\u200b/g, ' ').replace(/\u200b/g, '').normalize('NFKC').replace(/\p{Co}/gu, ' ').replace(/\s+/g, ' ').trim();
 const words = s => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
 const uniq = a => [...new Set(a)];
 
@@ -61,6 +62,8 @@ export async function readPdf(doc, progress = () => {}) {
   const [shift, votes] = shifts.top();
   return {pages, shift: votes > pages.length / 2 ? shift : 0, sizes: dims};
 }
+
+const source = f => /^KALIA/i.test(f) ? 'KALIA' : 'MRUNAL';  // whose notes a book is
 
 // ---------- search ----------
 /** Python's difflib.SequenceMatcher(None, a, b).ratio() for short words. */
@@ -124,7 +127,10 @@ export class Index {
       hits.push({rank: (score + best) * coverage ** 2, book: r.file, page: r.page, heading, text: r.text, all: coverage === 1});
     }
     hits.sort((p, q) => q.rank - p.rank || (p.book < q.book ? -1 : p.book > q.book ? 1 : p.page - q.page));
-    return hits.slice(0, limit).map(({book, page, heading, text, all}) => ({book, page, heading, all, snippet: this.snippet(text, vs)}));
+    // the best hits, plus the other teacher's best page if all of them are from one teacher
+    const top = hits.slice(0, limit), have = new Set(top.map(h => source(h.book)));
+    const other = hits.slice(limit).find(h => h.all && !have.has(source(h.book)));
+    return (other ? [...top, other] : top).map(({book, page, heading, text, all}) => ({book, page, heading, all, snippet: this.snippet(text, vs)}));
   }
   snippet(text, vs) {
     for (const v of vs) for (const [w] of [...v].sort((p, q) => q[1] - p[1])) {

@@ -29,18 +29,20 @@ async function addBook(book, data) {
 }
 
 // ---------- topics ----------
+function place(d) {
+  const book = d?.book || null;
+  if (!book) return {book, page: null, end: null};
+  const b = books.find(b => b.file === book), page = +d.page, end = +(d.end || d.page);
+  if (!b) throw Error('That book is not in the app.');
+  if (!(Number.isInteger(page) && Number.isInteger(end) && 1 <= page && page <= end && end <= b.pages.length)) throw Error('Those pages are not in this book. Check the From and To numbers.');
+  return {book, page, end};
+}
 async function save(d) {
-  const name = clean(String(d.name || '')).slice(0, 200), book = d.book || null;
+  const name = clean(String(d.name || '')).slice(0, 200);
   if (!name) throw Error('Give the topic a name.');
-  let page = null, end = null;
-  if (book) {
-    const b = books.find(b => b.file === book);
-    if (!b) throw Error('That book is not in the app.');
-    page = +d.page; end = +(d.end || d.page);
-    if (!(Number.isInteger(page) && Number.isInteger(end) && 1 <= page && page <= end && end <= b.pages.length)) throw Error('Those pages are not in this book. Check the From and To numbers.');
-  }
   const or = (v, n) => clean(String(v || '')).slice(0, n);
-  const item = {id: d.id || crypto.randomUUID().slice(0, 8), folder: or(d.folder, 100) || 'My topics', group: or(d.group, 100) || 'My topics', name, book, page, end, find: or(d.find, 200) || name};
+  const item = {id: d.id || crypto.randomUUID().slice(0, 8), folder: or(d.folder, 100) || 'My topics', group: or(d.group, 100) || 'My topics', name, ...place(d), find: or(d.find, 200) || name};
+  if (item.book && d.also?.book) item.also = {...place(d.also), find: or(d.also.find, 200) || name};
   await writeTopics(topics.some(t => t.id === item.id) ? topics.map(t => t.id === item.id ? item : t) : [...topics, item]);
   return item;
 }
@@ -53,6 +55,7 @@ async function rename({old, new: to}) {
 }
 
 // ---------- adding books ----------
+const isKalia = f => /^KALIA/i.test(f);
 const MAGIC = 'SFPACK1\n', text = b => new TextDecoder().decode(b);
 async function upload(name, file) {
   navigator.storage?.persist?.();  // ask the iPad not to clear the books when space runs low
@@ -69,8 +72,15 @@ async function upload(name, file) {
       say(`Copying book ${k + 1} of ${head.books.length}…`);
       await addBook(book, await file.slice(pos, pos += size).arrayBuffer());
     }
-    // topics already on the iPad win, so loading the pack again never undoes your edits
-    await writeTopics([...topics, ...head.topics.filter(t => !topics.some(x => x.id === t.id))]);
+    // topics already on the iPad win, so loading the pack again never undoes your edits. It only fills in what they lack
+    const fill = t => {
+      const p = head.topics.find(x => x.id === t.id);
+      if (!p?.book) return t;
+      if (!t.book) return {...t, book: p.book, page: p.page, end: p.end, find: p.find, ...(p.also && {also: p.also})};
+      const also = !t.also && [p, p.also].find(x => x?.book && isKalia(x.book) !== isKalia(t.book));
+      return also ? {...t, also: {book: also.book, page: also.page, end: also.end, find: also.find}} : t;
+    };
+    await writeTopics([...topics.map(fill), ...head.topics.filter(t => !topics.some(x => x.id === t.id))]);
     first = head.books[0].file;
   } else {
     if (!/\.pdf$/i.test(name)) throw Error('Only PDF files and study packs can be added.');
