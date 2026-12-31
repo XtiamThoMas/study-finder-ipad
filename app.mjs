@@ -112,9 +112,10 @@ $('del').onclick=guard(async()=>{if(await ask(`Delete “${F.name.value}” from
  await api('/api/delete',{id:$('form').dataset.id});cur=finding=null;$('q').value='';seq++;head();shows++;$('view').classList.remove('busy');local.close();$('pane').replaceChildren(HELLO);await load();say('Deleted')});
 $('q').oninput=()=>{finding=null;search()};
 $('add').onclick=()=>$('file').click();
-$('file').onchange=guard(async()=>{const fs=[...$('file').files];$('file').value='';$('add').disabled=true;const errs=[];
- for(const f of fs){$('addT').textContent=`Reading ${f.name}…`;try{const r=await api('/api/upload?name='+encodeURIComponent(f.name),f,true);await load();if(!book(r.file)?.searchable)errs.push(`${f.name}: added, but it is scanned images, so search cannot read it. You can still save topics by page number.`)}catch(e){errs.push(f.name+': '+e.message)}}
- $('add').disabled=false;$('addT').textContent='Add a book or study pack';if($('q').value.trim())search();errs.length?say(errs.join(' '),true):say('Book added')});
+$('file').onchange=guard(async()=>{const fs=[...$('file').files];$('file').value='';$('add').disabled=true;const errs=[];let note='';
+ for(const f of fs){$('addT').textContent=`Reading ${f.name}…`;try{const r=await api('/api/upload?name='+encodeURIComponent(f.name),f,true);await load();if(r.note)note=r.note;else if(!book(r.file)?.searchable)errs.push(`${f.name}: added, but it is scanned images, so search cannot read it. You can still save topics by page number.`)}catch(e){errs.push(f.name+': '+e.message)}}
+ $('add').disabled=false;$('addT').textContent='Add a book, pack or backup';if($('q').value.trim())search();errs.length?say(errs.join(' '),true):say(note||'Book added')});
+$('backup').onclick=guard(async()=>{const m=await local.backup();if(m)say(m)});
 $('home').onclick=()=>go(null);$('ren').onclick=rename;
 const HELLO=$('hello');
 $('pens').innerHTML=INK.map((c,n)=>`<svg viewBox="0 0 60 330" style="--n:${n};--b:${[-14,-6,-11,-2,-9,-4,-13][n]}vh"><path d="M20 34 40 14v26H20z" fill="${c}"/><path d="M14 74 20 38h20l6 36z" fill="#eef2ff"/><rect x="4" y="70" width="52" height="260" rx="9" fill="${c}"/><path d="M4 118h52v92H4z" fill="#14213a"/><path d="M14 142h32M14 160h32M14 178h20" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M13 82v26M13 220v100" stroke="#fff" stroke-opacity=".55" stroke-width="5" stroke-linecap="round"/></svg>`).join('');

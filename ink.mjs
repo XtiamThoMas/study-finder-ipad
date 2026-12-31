@@ -38,6 +38,10 @@ export function shape({t, w, p}) {
   return d;
 }
 
+/** Is this a stroke this file could have made? Backup files are checked with it before loading. */
+export const isStroke = s => (s?.t === 'pen' || s?.t === 'hi') && /^#[0-9a-f]{6}$/i.test(s.c) && s.w > 0 && s.w < 100 &&
+  Array.isArray(s.p) && s.p.length > 0 && s.p.length % 3 === 0 && s.p.every(Number.isFinite);
+
 /** Does a rub from a to b, with this reach, touch the stroke? */
 export function touches({w, t, p}, a, b, reach) {
   reach += t === 'hi' ? w / 2 : w;
@@ -170,5 +174,7 @@ export function inkLayer({root, scroll, els, sizes, pages, save}) {
   root.querySelector('[data-u=redo]').onclick = () => step(redo, undo, 'after');
   paint();
 
-  return {show, hide, busy: () => !!now, stop() { end(); off.abort(); live.width = 0; }};
+  // undo steps from before a backup was loaded would remove what it brought back
+  const reset = (i, list) => { pages.set(i, list); undo = []; redo = []; if (shown.has(i)) show(i); paint(); };
+  return {show, hide, reset, busy: () => !!now, stop() { end(); off.abort(); live.width = 0; }};
 }

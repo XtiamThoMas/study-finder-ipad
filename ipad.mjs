@@ -1,6 +1,6 @@
 // What app.py does on the PC, done inside the iPad: storage, topics, adding books, and the page viewer.
 import * as pdfjs from './pdfjs/pdf.min.mjs';
-import {inkLayer, TOOLS} from './ink.mjs';
+import {inkLayer, isStroke, TOOLS} from './ink.mjs';
 import {clean, Index, readPdf, pageLines, findLine} from './engine.mjs';
 
 const at = p => new URL('pdfjs/' + p, import.meta.url).href, $ = id => document.getElementById(id);
@@ -43,6 +43,45 @@ async function saveInk(file, i, strokes) {
   catch (e) { const m = $('msg'); m.textContent = 'Your writing was not saved. ' + e.message; m.className = 'bad'; m.hidden = false; }
 }
 
+// ---------- backup of the writing ----------
+const INK = 'SFINK1\n';
+const allInk = async () => {
+  const range = IDBKeyRange.bound(['ink'], ['ink', []]), kv = db.transaction('kv').objectStore('kv');
+  const [keys, lists] = await Promise.all([req(kv.getAllKeys(range)), req(kv.getAll(range))]);
+  return keys.map(([, file, i], n) => [file, i, lists[n]]);
+};
+/** Hands one file to the iPad's share sheet. Returns what to tell the reader, or nothing if they cancelled. */
+export async function backup() {
+  await ready;
+  const ink = await allInk();
+  if (!ink.length) throw Error('There is no writing to back up yet.');
+  const name = `Study Finder writing ${new Date().toLocaleDateString('sv')}.json`;
+  const file = new File([INK + JSON.stringify({ink, topics})], name, {type: 'application/json'});
+  if (navigator.canShare?.({files: [file]})) {
+    try { await navigator.share({files: [file]}); } catch (e) { if (e.name === 'AbortError') return; throw Error('The backup was not saved. Tap the button again.'); }
+  } else {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  }
+  return `Backup made: ${ink.length} ${ink.length === 1 ? 'page' : 'pages'} of writing.`;
+}
+/** Adds a backup's writing to what is here. Nothing on the iPad is replaced or removed. */
+async function restore(data) {
+  let d;
+  try {
+    d = JSON.parse(data);
+    if (!d.ink.every(([f, i, s]) => typeof f === 'string' && Number.isInteger(i) && i >= 0 && s.length && s.every(isStroke)) || !d.topics.every(t => t.id && t.name && t.folder && t.group)) throw 0;
+  } catch { throw Error('This backup file is damaged.'); }
+  const here = new Map((await allInk()).map(([f, i, s]) => [f + '|' + i, s])), merged = d.ink.map(([f, i, s]) => {
+    const old = here.get(f + '|' + i) || [], have = new Set(old.map(x => JSON.stringify(x)));
+    return [f, i, [...old, ...s.filter(x => !have.has(JSON.stringify(x)))]];
+  });
+  await run(['kv'], kv => { for (const [f, i, s] of merged) kv.put(s, ['ink', f, i]); });
+  for (const [f, i, s] of merged) if (f === docFile) view?.reset(i, s);
+  await writeTopics([...topics, ...d.topics.filter(t => !topics.some(x => x.id === t.id))]);
+  return {note: `Writing loaded: ${merged.length} ${merged.length === 1 ? 'page' : 'pages'}.`};
+}
+
 // ---------- topics ----------
 function place(d) {
   const book = d?.book || null;
@@ -76,6 +115,7 @@ async function upload(name, file) {
   navigator.storage?.persist?.();  // ask the iPad not to clear the books when space runs low
   const say = t => $('addT').textContent = t;
   let first;
+  if (text(await file.slice(0, INK.length).arrayBuffer()) === INK) return restore(await file.slice(INK.length).text());
   if (text(await file.slice(0, 8).arrayBuffer()) === MAGIC) {
     let head, pos;
     try {
@@ -231,7 +271,7 @@ function viewer(doc, book, target, find, pages) {
   scroll.addEventListener('gestureend', e => { e.preventDefault(); sheets.style.transform = ''; if (pinch?.k) zoomTo(zoom * pinch.k, pinch.x, pinch.y); pinch = null; });
 
   return {
-    root,
+    root, reset: ink.reset,
     async start() {
       width = scroll.clientWidth;
       const page = await doc.getPage(target), vp = page.getViewport({scale: 1}), line = findLine(pageLines(await page.getTextContent(), vp), find), e = els[target - 1];
@@ -258,6 +298,6 @@ const hello = $('hello');  // kept, because an open page takes its place on scre
 export const welcome = () => {
   const empty = !books.length;
   hello.querySelector('h1').innerHTML = empty ? 'Add your <mark>study pack</mark>' : 'Open a folder, then <mark>tap a topic</mark>';
-  hello.querySelector('p').textContent = empty ? 'Tap “Add a book or study pack”, choose Files, then pick “Study Finder.studypack”.' : 'To add a topic, type it in the search box, open the right result, then press Save topic.';
+  hello.querySelector('p').textContent = empty ? 'Tap “Add a book, pack or backup”, choose Files, then pick “Study Finder.studypack”.' : 'To add a topic, type it in the search box, open the right result, then press Save topic.';
 };
 if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(e => console.error(e));
